@@ -8,9 +8,9 @@
 // Webbing (identical in every triangle, see web_points())
 //   The tip is closed by a bar AB at distance O from the tip T, measured along the
 //   bisector of the tip angle. A sits on the ridge T-C, B on the outline T-I.
-//   Four webbing bars meet at W, the crossing of the diagonals A-I and B-C:
-//   A-W, W-I, B-W, W-C. Because they are crossing lines, the two angles at W
-//   (above and below) are equal by construction, and the same for all 10 triangles.
+//   The web meeting point W lies on the line from the centre C to the midpoint M
+//   of AB, at P percent of the way from C to M (P = 30 means 30% of the distance).
+//   Four webbing bars meet at W: W-A, W-B, W-I, W-C.
 //   The frame (T-C, C-I, T-I), the tip bar and all webbing are TH x TH square bars.
 //
 // Print: lay flat. The lowest bar face sits on z = 0, the centre at z = H.
@@ -21,6 +21,7 @@ R2 = 120;   // tip radius
 O  = 25;    // offset of the tip bar from the tip, along the tip bisector
 TH = 3;     // bar thickness (webbing and frame)
 H  = 10;    // height of the centre point above the bed
+P  = 30;    // web meeting point W: percent of the distance from the centre to the tip bar
 
 // ---- derived ---------------------------------------------------------------
 N     = 5;              // number of tips
@@ -45,12 +46,8 @@ function web_points(C, T, I) =
         u  = unit(unit(C - T) + unit(I - T)),          // tip bisector, pointing into the triangle
         A  = T + (O / ((C - T) * u)) * (C - T),         // tip bar on ridge T-C
         B  = T + (O / ((I - T) * u)) * (I - T),         // tip bar on outline T-I
-        d1 = I - A,                                     // diagonal A -> I
-        d2 = C - B,                                     // diagonal B -> C
-        r  = B - A,
-        n  = cross(d1, d2),
-        s  = (cross(r, d2) * n) / (n * n),
-        W  = A + s * d1                                 // crossing point
+        M  = (A + B) / 2,                               // midpoint of the tip bar
+        W  = C + (P / 100) * (M - C)                    // P% of the way from C to the tip bar
     ) [A, B, W];
 
 // Square-section bar of thickness t from point a to point b
@@ -83,9 +80,9 @@ module webbed_triangle(C, T, I) {
     rod(A, B);
 
     // four webbing bars meeting at W
-    rod(A, W);
+    rod(W, A);
+    rod(W, B);
     rod(W, I);
-    rod(B, W);
     rod(W, C);
 }
 
@@ -97,14 +94,8 @@ module star_front() {
 }
 
 // ---- checks / info ---------------------------------------------------------
-// Angle at W between the bars to A and to C (the "alpha" in the sketch).
-// The opposite angle at W (between the bars to B and to I) is equal to it.
-function web_alpha() =
-    let(p = web_points(CEN, node(0), node(-1)))
-    acos(unit(p[0] - p[2]) * unit(CEN - p[2]));
-
 assert(O > 0, "O must be positive");
 assert(R1 > 0 && R2 > R1, "need R2 > R1 > 0");
-echo(str("webbing angle alpha = ", web_alpha(), " deg"));
+assert(P > 0 && P < 100, "P must be between 0 and 100");
 
 star_front();
